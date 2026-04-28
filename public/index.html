@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FreshPress — Laundry Order Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --surface: #fdfaf4;
+    --surface2: #ede8db;
+    --ink: #1a1410;
+    --ink2: #5a5040;
+    --accent: #c84b2f;
+    --accent2: #e8823d;
+    --green: #2d7a4f;
+    --blue: #2555a0;
+    --yellow: #d4a017;
+    --border: #d4cabb;
+    --radius: 4px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--ink); min-height: 100vh; }
+
+  .app { display: flex; min-height: 100vh; }
+  .sidebar { width: 240px; flex-shrink: 0; background: var(--ink); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .main { flex: 1; overflow: auto; }
+
+  .logo { padding: 28px 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .logo-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--bg); letter-spacing: -0.5px; }
+  .logo-sub { font-size: 10px; color: rgba(245,240,232,0.45); text-transform: uppercase; letter-spacing: 2px; margin-top: 2px; font-family: 'DM Mono', monospace; }
+  nav { padding: 16px 0; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 24px; color: rgba(245,240,232,0.55); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; border-left: 3px solid transparent; }
+  .nav-item:hover { color: var(--bg); background: rgba(255,255,255,0.05); }
+  .nav-item.active { color: var(--bg); border-left-color: var(--accent); background: rgba(200,75,47,0.12); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer { padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 11px; color: rgba(245,240,232,0.3); font-family: 'DM Mono', monospace; }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .page-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--ink); letter-spacing: -0.5px; }
+  .page-title span { color: var(--accent); font-style: italic; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+  .api-status { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--ink2); display: flex; align-items: center; gap: 5px; }
+  .api-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .api-dot.offline { background: var(--accent); }
+
+  .btn { padding: 9px 18px; font-size: 13px; font-weight: 500; border-radius: var(--radius); border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #b03c22; }
+  .btn-secondary { background: var(--surface2); color: var(--ink); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-ghost { background: transparent; color: var(--ink2); padding: 6px 10px; }
+  .btn-ghost:hover { background: var(--surface2); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  .content { padding: 28px 32px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 24px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 20px 22px; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .stat-card.s1::before { background: var(--blue); }
+  .stat-card.s2::before { background: var(--green); }
+  .stat-card.s3::before { background: var(--accent); }
+  .stat-card.s4::before { background: var(--yellow); }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink2); font-family: 'DM Mono', monospace; margin-bottom: 8px; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 34px; color: var(--ink); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+
+  .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
+  .pipe-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: border-color 0.15s; }
+  .pipe-card:hover { border-color: var(--accent); }
+  .pipe-label { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .pipe-count { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--ink); }
+  .pipe-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.5px; }
+  .badge-RECEIVED { background: #e8edf8; color: #2555a0; }
+  .badge-PROCESSING { background: #fef3e2; color: #c07000; }
+  .badge-READY { background: #e4f2eb; color: #1e6b3a; }
+  .badge-DELIVERED { background: #f0f0f0; color: #555; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { border-bottom: 2px solid var(--border); }
+  th { text-align: left; padding: 10px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink2); font-family: 'DM Mono', monospace; font-weight: 500; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f9f6ef; }
+  .order-id { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--ink2); }
+  .customer-name { font-weight: 500; }
+  .amount { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--ink); }
+
+  .filters { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-input, .filter-select { padding: 8px 12px; font-size: 13px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-family: 'DM Sans', sans-serif; color: var(--ink); outline: none; }
+  .filter-input:focus, .filter-select:focus { border-color: var(--accent); }
+  .filter-input { width: 220px; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(26,20,16,0.55); backdrop-filter: blur(2px); z-index: 100; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 8px; width: 560px; max-width: 95vw; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal-header { padding: 22px 24px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--ink); }
+  .modal-body { padding: 22px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+  label { font-size: 12px; font-weight: 500; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.8px; }
+  input, select, textarea { padding: 9px 12px; font-size: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--ink); outline: none; transition: border-color 0.15s; }
+  input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
+
+  .garments-title { font-size: 12px; font-weight: 500; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .garment-row { display: grid; grid-template-columns: 1fr 90px 90px 28px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .garment-row select, .garment-row input { margin: 0; }
+  .remove-btn { background: none; border: none; cursor: pointer; color: var(--accent); font-size: 16px; padding: 4px; display: flex; align-items: center; justify-content: center; }
+  .remove-btn:hover { color: #b03c22; }
+  .bill-preview { background: var(--ink); color: var(--bg); border-radius: 4px; padding: 14px 18px; margin-top: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .bill-label { font-size: 12px; color: rgba(245,240,232,0.6); font-family: 'DM Mono', monospace; }
+  .bill-amount { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--accent2); }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .detail-item label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink2); display: block; margin-bottom: 3px; }
+  .detail-item span { font-size: 14px; font-weight: 500; }
+  .garments-table { width: 100%; font-size: 13px; border-collapse: collapse; }
+  .garments-table th { text-align: left; padding: 7px 10px; background: var(--surface2); font-size: 11px; text-transform: uppercase; color: var(--ink2); }
+  .garments-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+
+  .status-stepper { display: flex; gap: 0; margin: 8px 0 16px; }
+  .step { flex: 1; padding: 10px 6px; text-align: center; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; background: var(--surface2); color: var(--ink2); border: 1px solid var(--border); transition: all 0.15s; }
+  .step:first-child { border-radius: 4px 0 0 4px; }
+  .step:last-child { border-radius: 0 4px 4px 0; }
+  .step + .step { border-left: none; }
+  .step.active-RECEIVED { background: #dce6f8; color: var(--blue); border-color: #a4bcea; }
+  .step.active-PROCESSING { background: #fef0d6; color: #c07000; border-color: #f5cc7a; }
+  .step.active-READY { background: #d8f0e4; color: var(--green); border-color: #8ecfab; }
+  .step.active-DELIVERED { background: #e8e8e8; color: #444; border-color: #bbb; }
+  .step:hover { filter: brightness(0.95); }
+
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 6px; font-size: 13px; min-width: 240px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); animation: slideIn 0.25s ease; display: flex; align-items: center; gap: 10px; }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--accent); }
+  @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  .empty { text-align: center; padding: 60px 20px; color: var(--ink2); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 6px; }
+  .empty-sub { font-size: 14px; }
+
+  .loading { text-align: center; padding: 40px; color: var(--ink2); font-size: 14px; }
+  .mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 60px; padding-top: 8px; }
+  .bar { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; opacity: 0.8; min-height: 4px; }
+  mark { background: #fde98a; border-radius: 2px; padding: 0 1px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">FreshPress</div>
+      <div class="logo-sub">Laundry &amp; Dry Clean</div>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="navigate('dashboard')" id="nav-dashboard"><span class="nav-icon">◈</span> Dashboard</div>
+      <div class="nav-item" onclick="navigate('orders')" id="nav-orders"><span class="nav-icon">≡</span> All Orders</div>
+      <div class="nav-item" onclick="openCreateModal()" id="nav-create"><span class="nav-icon">＋</span> New Order</div>
+    </nav>
+    <div class="sidebar-footer">FreshPress v1.0 · API</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title" id="page-title">Dashboard <span>Overview</span></div>
+      <div class="topbar-actions">
+        <div class="api-status" id="api-status"><div class="api-dot" id="api-dot"></div> <span id="api-label">connecting…</span></div>
+        <button class="btn btn-primary" onclick="openCreateModal()">＋ New Order</button>
+      </div>
+    </div>
+    <div class="content" id="content"><div class="loading">Loading…</div></div>
+  </div>
+</div>
+
+<!-- CREATE MODAL -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create New Order</div>
+      <button class="btn btn-ghost" onclick="closeModal('create-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Customer Name *</label><input type="text" id="f-name" placeholder="Rahul Sharma"/></div>
+        <div class="form-group"><label>Phone Number *</label><input type="text" id="f-phone" placeholder="9876543210" maxlength="10"/></div>
+      </div>
+      <div class="form-group"><label>Estimated Delivery Date</label><input type="date" id="f-delivery"/></div>
+      <div>
+        <div class="garments-title">Garments <button class="btn btn-sm btn-secondary" onclick="addGarmentRow()">+ Add Garment</button></div>
+        <div id="garment-rows"></div>
+      </div>
+      <div class="bill-preview">
+        <div><div class="bill-label">TOTAL BILL</div><div class="bill-amount" id="bill-preview">₹0</div></div>
+        <div style="text-align:right"><div class="bill-label">ITEMS</div><div style="font-size:20px;font-family:'DM Serif Display',serif;color:var(--bg)" id="item-count">0</div></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+      <button class="btn btn-primary" id="submit-btn" onclick="submitOrder()">Create Order →</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="detail-title">Order Details</div>
+      <button class="btn btn-ghost" onclick="closeModal('detail-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('detail-modal')">Close</button></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+const API = '/api';
+const STATUSES = ['RECEIVED','PROCESSING','READY','DELIVERED'];
+const PRICE_CATALOG = {
+  'Shirt':50,'Pants':60,'T-Shirt':40,'Saree':120,'Suit (2pc)':200,
+  'Jacket':150,'Kurta':80,'Jeans':70,'Bedsheet':100,'Blanket':180,'Curtain':130,'Towel':30
+};
+const STATUS_COLORS = { RECEIVED:'#2555a0', PROCESSING:'#c07000', READY:'#2d7a4f', DELIVERED:'#888' };
+
+let currentPage = 'dashboard';
+let filterStatus = 'ALL';
+let filterSearch = '';
+let garmentRowCount = 0;
+let currentDetailId = null;
+
+// ---- API CALLS ----
+async function apiFetch(path, opts = {}) {
+  const r = await fetch(API + path, { headers: {'Content-Type':'application/json'}, ...opts });
+  if (!r.ok) { const e = await r.json().catch(()=>({error:'Server error'})); throw new Error(e.error || 'Request failed'); }
+  return r.json();
+}
+
+// ---- API STATUS CHECK ----
+async function checkApi() {
+  try {
+    await apiFetch('/dashboard');
+    document.getElementById('api-dot').className = 'api-dot';
+    document.getElementById('api-label').textContent = 'API connected';
+  } catch {
+    document.getElementById('api-dot').className = 'api-dot offline';
+    document.getElementById('api-label').textContent = 'API offline';
+  }
+}
+
+// ---- NAVIGATION ----
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('nav-' + page)?.classList.add('active');
+  render();
+}
+
+async function render() {
+  if (currentPage === 'dashboard') await renderDashboard();
+  else if (currentPage === 'orders') await renderOrders();
+}
+
+// ---- DASHBOARD ----
+async function renderDashboard() {
+  document.getElementById('page-title').innerHTML = 'Dashboard <span>Overview</span>';
+  document.getElementById('content').innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const d = await apiFetch('/dashboard');
+    const bars = (d.recentOrders || []).reverse().map(o => {
+      const max = Math.max(...(d.recentOrders||[]).map(x=>x.total), 1);
+      return `<div class="bar" style="height:${Math.round((o.total/max)*50)+4}px" title="₹${o.total}"></div>`;
+    }).join('');
+
+    document.getElementById('content').innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-card s1"><div class="stat-label">Total Orders</div><div class="stat-value">${d.total}</div><div class="stat-sub">All time</div></div>
+        <div class="stat-card s2"><div class="stat-label">Total Revenue</div><div class="stat-value" style="font-size:28px">₹${d.revenue.toLocaleString('en-IN')}</div><div class="mini-chart">${bars}</div></div>
+        <div class="stat-card s3"><div class="stat-label">Pending</div><div class="stat-value">${(d.byStatus.RECEIVED||0)+(d.byStatus.PROCESSING||0)}</div><div class="stat-sub">Received + Processing</div></div>
+        <div class="stat-card s4"><div class="stat-label">Ready / Done</div><div class="stat-value">${(d.byStatus.READY||0)+(d.byStatus.DELIVERED||0)}</div><div class="stat-sub">Ready + Delivered</div></div>
+      </div>
+      <div class="pipeline">
+        ${STATUSES.map(s => `
+          <div class="pipe-card" onclick="navigate('orders');filterStatus='${s}';renderOrders()">
+            <div><div class="pipe-label"><span class="pipe-dot" style="background:${STATUS_COLORS[s]}"></span>${s}</div><div style="font-size:11px;color:var(--ink2);margin-top:2px">orders</div></div>
+            <div class="pipe-count">${d.byStatus[s]||0}</div>
+          </div>`).join('')}
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div style="font-family:'DM Serif Display',serif;font-size:18px">Recent Orders</div>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('orders')">View All →</button>
+        </div>
+        ${renderTable(d.recentOrders || [], true)}
+      </div>`;
+  } catch(e) { document.getElementById('content').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Could not load dashboard</div><div class="empty-sub">${e.message}</div></div>`; }
+}
+
+// ---- ORDERS ----
+async function renderOrders() {
+  document.getElementById('page-title').innerHTML = 'All <span>Orders</span>';
+  document.getElementById('content').innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const params = new URLSearchParams();
+    if (filterStatus !== 'ALL') params.set('status', filterStatus);
+    if (filterSearch) params.set('search', filterSearch);
+    const data = await apiFetch('/orders?' + params);
+    document.getElementById('content').innerHTML = `
+      <div class="card">
+        <div class="filters">
+          <input class="filter-input" type="text" placeholder="Search name, phone, ID…" value="${filterSearch}" oninput="filterSearch=this.value;renderOrders()"/>
+          <select class="filter-select" onchange="filterStatus=this.value;renderOrders()">
+            <option value="ALL" ${filterStatus==='ALL'?'selected':''}>All Statuses</option>
+            ${STATUSES.map(s=>`<option value="${s}" ${filterStatus===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <span style="font-size:12px;color:var(--ink2)">${data.count} order${data.count!==1?'s':''}</span>
+          ${filterStatus!=='ALL'||filterSearch?`<button class="btn btn-ghost btn-sm" onclick="filterStatus='ALL';filterSearch='';renderOrders()">✕ Clear</button>`:''}
+        </div>
+        ${renderTable(data.orders, false)}
+      </div>`;
+  } catch(e) { document.getElementById('content').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">Could not load orders</div><div class="empty-sub">${e.message}</div></div>`; }
+}
+
+function renderTable(list, compact) {
+  if (!list.length) return `<div class="empty"><div class="empty-icon">🧺</div><div class="empty-title">No orders found</div><div class="empty-sub">Try adjusting filters or create a new order.</div></div>`;
+  const hl = t => {
+    if (!filterSearch) return t;
+    const re = new RegExp(`(${filterSearch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+    return String(t).replace(re, '<mark>$1</mark>');
+  };
+  return `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>Order ID</th><th>Customer</th><th>Phone</th>
+      ${!compact?'<th>Garments</th>':''}
+      <th>Amount</th><th>Status</th><th>Delivery</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+      ${list.map(o => `<tr>
+        <td><span class="order-id">${hl(o.id)}</span></td>
+        <td><span class="customer-name">${hl(o.name)}</span></td>
+        <td style="font-family:'DM Mono',monospace;font-size:12px">${hl(o.phone)}</td>
+        ${!compact?`<td style="font-size:12px;color:var(--ink2)">${o.garments.map(g=>`${hl(g.type)} ×${g.qty}`).join(', ')}</td>`:''}
+        <td><span class="amount">₹${o.total.toLocaleString('en-IN')}</span></td>
+        <td><span class="badge badge-${o.status}">${o.status}</span></td>
+        <td style="font-size:12px;color:var(--ink2)">📅 ${o.deliveryDate?new Date(o.deliveryDate).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):'—'}</td>
+        <td><button class="btn btn-sm btn-secondary" onclick="openDetail('${o.id}')">View</button></td>
+      </tr>`).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+// ---- ORDER DETAIL ----
+async function openDetail(id) {
+  currentDetailId = id;
+  document.getElementById('detail-title').textContent = `Order ${id}`;
+  document.getElementById('detail-body').innerHTML = '<div class="loading">Loading…</div>';
+  document.getElementById('detail-modal').classList.add('open');
+  try {
+    const { order: o } = await apiFetch('/orders/' + id);
+    document.getElementById('detail-body').innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-item"><label>Customer</label><span>${o.name}</span></div>
+        <div class="detail-item"><label>Phone</label><span style="font-family:'DM Mono',monospace">${o.phone}</span></div>
+        <div class="detail-item"><label>Created</label><span>${new Date(o.createdAt).toLocaleString('en-IN')}</span></div>
+        <div class="detail-item"><label>Est. Delivery</label><span>${o.deliveryDate?new Date(o.deliveryDate).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long'}):'Not set'}</span></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:12px;font-weight:500;color:var(--ink2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">Update Status</div>
+        <div class="status-stepper">
+          ${STATUSES.map(s=>`<div class="step ${o.status===s?'active-'+s:''}" onclick="changeStatus('${o.id}','${s}')">${s}</div>`).join('')}
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:12px;font-weight:500;color:var(--ink2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Garments</div>
+        <table class="garments-table">
+          <thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Subtotal</th></tr></thead>
+          <tbody>${o.garments.map(g=>`<tr><td>${g.type}</td><td>×${g.qty}</td><td>₹${g.price}</td><td style="font-weight:500">₹${(g.price*g.qty).toLocaleString('en-IN')}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+      <div class="bill-preview">
+        <div><div class="bill-label">TOTAL BILL</div><div class="bill-amount">₹${o.total.toLocaleString('en-IN')}</div></div>
+        <div style="text-align:right"><div class="bill-label">STATUS</div><div style="margin-top:4px"><span class="badge badge-${o.status}">${o.status}</span></div></div>
+      </div>`;
+  } catch(e) { document.getElementById('detail-body').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-title">${e.message}</div></div>`; }
+}
+
+async function changeStatus(id, status) {
+  try {
+    await apiFetch('/orders/' + id + '/status', { method:'PATCH', body: JSON.stringify({ status }) });
+    toast(`Status updated to ${status}`, 'success');
+    await openDetail(id);
+    render();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ---- CREATE ORDER ----
+function openCreateModal() {
+  garmentRowCount = 0;
+  document.getElementById('garment-rows').innerHTML = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-phone').value = '';
+  const d = new Date(); d.setDate(d.getDate()+3);
+  document.getElementById('f-delivery').value = d.toISOString().split('T')[0];
+  addGarmentRow();
+  updateBillPreview();
+  document.getElementById('create-modal').classList.add('open');
+}
+
+function addGarmentRow() {
+  const id = ++garmentRowCount;
+  const types = Object.keys(PRICE_CATALOG);
+  const row = document.createElement('div');
+  row.className = 'garment-row'; row.id = 'grow-' + id;
+  row.innerHTML = `
+    <select onchange="syncPrice(this);updateBillPreview()">
+      ${types.map(t=>`<option value="${t}" data-price="${PRICE_CATALOG[t]}">${t} (₹${PRICE_CATALOG[t]})</option>`).join('')}
+    </select>
+    <input type="number" min="1" max="99" value="1" placeholder="Qty" oninput="updateBillPreview()"/>
+    <input type="number" value="${PRICE_CATALOG[types[0]]}" placeholder="Rate" oninput="updateBillPreview()"/>
+    <button class="remove-btn" onclick="document.getElementById('grow-${id}').remove();updateBillPreview()">✕</button>`;
+  document.getElementById('garment-rows').appendChild(row);
+}
+
+function syncPrice(sel) {
+  const price = sel.options[sel.selectedIndex].getAttribute('data-price');
+  sel.closest('.garment-row').querySelectorAll('input')[1].value = price;
+}
+
+function updateBillPreview() {
+  let total = 0, items = 0;
+  document.querySelectorAll('#garment-rows .garment-row').forEach(row => {
+    const qty = parseInt(row.querySelectorAll('input')[0].value) || 0;
+    const price = parseInt(row.querySelectorAll('input')[1].value) || 0;
+    total += qty * price; items += qty;
+  });
+  document.getElementById('bill-preview').textContent = '₹' + total.toLocaleString('en-IN');
+  document.getElementById('item-count').textContent = items;
+}
+
+async function submitOrder() {
+  const name = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const deliveryDate = document.getElementById('f-delivery').value;
+  if (!name) { toast('Customer name is required', 'error'); return; }
+  if (!phone || !/^\d{10}$/.test(phone)) { toast('Valid 10-digit phone number required', 'error'); return; }
+  const rows = document.querySelectorAll('#garment-rows .garment-row');
+  if (!rows.length) { toast('Add at least one garment', 'error'); return; }
+  const garments = [];
+  rows.forEach(row => {
+    const type = row.querySelector('select').value;
+    const qty = parseInt(row.querySelectorAll('input')[0].value) || 1;
+    const price = parseInt(row.querySelectorAll('input')[1].value) || PRICE_CATALOG[type];
+    garments.push({ type, qty, price });
+  });
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Creating…';
+  try {
+    const { order } = await apiFetch('/orders', { method:'POST', body: JSON.stringify({ name, phone, garments, deliveryDate }) });
+    closeModal('create-modal');
+    toast(`Order ${order.id} created! Total: ₹${order.total}`, 'success');
+    navigate('orders');
+  } catch(e) { toast(e.message, 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Create Order →'; }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function toast(msg, type='success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${type==='success'?'✓':'!'}</span> ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) closeModal(el.id); });
+});
+
+// INIT
+checkApi();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+{
+  "info": {
+    "_postman_id": "freshpress-laundry-oms",
+    "name": "FreshPress — Laundry OMS",
+    "description": "Complete API collection for the FreshPress Laundry Order Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard",
+            "description": "Returns total orders, total revenue, orders per status, and 5 recent orders."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Get Price Catalog",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/catalog",
+            "description": "Returns hardcoded price list for all garment types."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.order && res.order.id) {",
+                  "  pm.collectionVariables.set('orderId', res.order.id);",
+                  "  console.log('Saved orderId:', res.order.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rahul Sharma\",\n  \"phone\": \"9876543210\",\n  \"garments\": [\n    { \"type\": \"Shirt\", \"qty\": 3 },\n    { \"type\": \"Saree\", \"qty\": 1 },\n    { \"type\": \"Pants\", \"qty\": 2 }\n  ],\n  \"deliveryDate\": \"2026-05-05\"\n}"
+            },
+            "url": "{{baseUrl}}/orders",
+            "description": "Create a new laundry order. Price is auto-filled from catalog if not provided. Order ID and total bill are returned."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order — Validation Error",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"phone\": \"123\",\n  \"garments\": []\n}"
+            },
+            "url": "{{baseUrl}}/orders",
+            "description": "Demonstrates validation — missing name, bad phone, empty garments."
+          },
+          "response": []
+        },
+        {
+          "name": "List All Orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders",
+            "description": "Returns all orders. No filters applied."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Status — RECEIVED",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?status=RECEIVED",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "status", "value": "RECEIVED" }]
+            },
+            "description": "Filter orders by status. Valid: RECEIVED, PROCESSING, READY, DELIVERED."
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Status — PROCESSING",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?status=PROCESSING",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "status", "value": "PROCESSING" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Status — READY",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?status=READY",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "status", "value": "READY" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filter by Status — DELIVERED",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?status=DELIVERED",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "status", "value": "DELIVERED" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search by Customer Name",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?search=rahul",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "search", "value": "rahul" }]
+            },
+            "description": "Search orders by customer name, phone number, or order ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Search by Phone",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?search=9876543210",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "search", "value": "9876543210" }]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search by Garment Type (Bonus)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?garment=saree",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [{ "key": "garment", "value": "saree" }]
+            },
+            "description": "Bonus: filter orders that contain a specific garment type."
+          },
+          "response": []
+        },
+        {
+          "name": "Combined Filter — Status + Search",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/orders?status=PROCESSING&search=anjali",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                { "key": "status", "value": "PROCESSING" },
+                { "key": "search", "value": "anjali" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/{{orderId}}",
+            "description": "Fetch a single order. Uses orderId saved from Create Order response."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status — PROCESSING",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PROCESSING\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/status",
+            "description": "Update the status of an order. Valid: RECEIVED, PROCESSING, READY, DELIVERED."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status — READY",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"READY\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/status"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status — DELIVERED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELIVERED\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/status"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status — Invalid (Error)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"WASHED\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/status",
+            "description": "Demonstrates 400 error for invalid status value."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
